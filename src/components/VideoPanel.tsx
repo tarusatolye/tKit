@@ -1,3 +1,4 @@
+import { indir } from "../utils/indir";
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Camera, Download, Film, Pause, Play, Plus, Scissors, Square, Subtitles, Trash2, Upload, Video } from "lucide-react";
 import { blobTo16kMono, transcribeAudio16k, type WhisperModelId } from "../services/whisper";
@@ -29,14 +30,6 @@ interface ClipItem {
   outPct: number;
 }
 
-function downloadBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
-}
 
 interface Props {
   whisperModel: WhisperModelId;
@@ -227,7 +220,7 @@ export const VideoPanel: React.FC<Props> = ({ whisperModel, voiceLang, initialFi
     await audioCtx.close();
     setPlayingIdx(null);
     setExporting(false);
-    downloadBlob(new Blob(chunks, { type: "video/webm" }), "atolye-kurgu.webm");
+    indir(new Blob(chunks, { type: "video/webm" }), "atolye-kurgu.webm");
     setStatus("Video kurgusu (.webm) dışa aktarıldı.");
   };
 
@@ -265,7 +258,7 @@ export const VideoPanel: React.FC<Props> = ({ whisperModel, voiceLang, initialFi
     mr.stop();
     await done;
     setExporting(false);
-    downloadBlob(new Blob(chunks, { type: "video/webm" }), `${frameName}-kirpilmis.webm`);
+    indir(new Blob(chunks, { type: "video/webm" }), `${frameName}-kirpilmis.webm`);
     setStatus("Video aralığı (.webm) indirildi.");
   };
 
@@ -278,7 +271,7 @@ export const VideoPanel: React.FC<Props> = ({ whisperModel, voiceLang, initialFi
     c.getContext("2d")?.drawImage(v, 0, 0, c.width, c.height);
     c.toBlob((blob) => {
       if (blob) {
-        downloadBlob(blob, `${frameName}-kare-${v.currentTime.toFixed(2)}s.png`);
+        indir(blob, `${frameName}-kare-${v.currentTime.toFixed(2)}s.png`);
         setStatus(`Kare yakalandı (${v.currentTime.toFixed(2)} sn).`);
       }
     }, "image/png");
@@ -446,7 +439,7 @@ export const VideoPanel: React.FC<Props> = ({ whisperModel, voiceLang, initialFi
               ) : (
                 <Dugme gorunum="tehlike" simge={Square} onClick={() => mrRef.current?.stop()}>Kaydı Durdur</Dugme>
               )}
-              {recBlob && <Dugme gorunum="birincil" simge={Download} onClick={() => downloadBlob(recBlob, "atolye-ekran.webm")}>İndir (.webm)</Dugme>}
+              {recBlob && <Dugme gorunum="birincil" simge={Download} onClick={() => indir(recBlob, "atolye-ekran.webm")}>İndir (.webm)</Dugme>}
             </div>
             {recUrl && <video src={recUrl} controls className="at-video-preview" />}
           </div>

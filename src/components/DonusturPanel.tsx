@@ -1,3 +1,4 @@
+import { indir } from "../utils/indir";
 import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
@@ -12,14 +13,6 @@ interface Props {
   initialFile?: File | null;
 }
 
-function downloadBlob(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
-}
 
 export const DonusturPanel: React.FC<Props> = ({ initialFile }) => {
   const [file, setFile] = useState<File | null>(null);
@@ -91,7 +84,7 @@ export const DonusturPanel: React.FC<Props> = ({ initialFile }) => {
       URL.revokeObjectURL(url);
 
       if (target === "ico") {
-        downloadBlob(await buildIcoFromCanvas(c), `${stem}.ico`);
+        indir(await buildIcoFromCanvas(c), `${stem}.ico`);
       } else if (target === "pdf") {
         const pngBlob = await new Promise<Blob | null>((res) => c.toBlob(res, "image/png"));
         if (!pngBlob) throw new Error("PNG üretilemedi.");
@@ -99,12 +92,12 @@ export const DonusturPanel: React.FC<Props> = ({ initialFile }) => {
         const emb = await doc.embedPng(await pngBlob.arrayBuffer());
         const page = doc.addPage([emb.width, emb.height]);
         page.drawImage(emb, { x: 0, y: 0, width: emb.width, height: emb.height });
-        downloadBlob(new Blob([new Uint8Array(await doc.save())], { type: "application/pdf" }), `${stem}.pdf`);
+        indir(new Blob([new Uint8Array(await doc.save())], { type: "application/pdf" }), `${stem}.pdf`);
       } else {
         const blob = await new Promise<Blob | null>((res) => c.toBlob(res, target, 0.9));
         if (!blob) throw new Error("Dönüştürme başarısız.");
         const outExt = target === "image/png" ? "png" : target === "image/jpeg" ? "jpg" : "webp";
-        downloadBlob(blob, `${stem}.${outExt}`);
+        indir(blob, `${stem}.${outExt}`);
       }
       setStatus("Dönüştürme tamamlandı.");
     } catch (e) {
@@ -122,7 +115,7 @@ export const DonusturPanel: React.FC<Props> = ({ initialFile }) => {
       const ctx = new AudioContext();
       const decoded = await ctx.decodeAudioData(await file.arrayBuffer());
       await ctx.close();
-      downloadBlob(encodeWav(decoded), `${stem}.wav`);
+      indir(encodeWav(decoded), `${stem}.wav`);
       setStatus("WAV dosyası indirildi.");
     } catch (e) {
       setStatus(`Ses çıkarılamadı: ${e instanceof Error ? e.message : String(e)}`);
@@ -143,13 +136,13 @@ export const DonusturPanel: React.FC<Props> = ({ initialFile }) => {
         headers.forEach((h, i) => { obj[h] = (cols[i] ?? "").trim(); });
         return obj;
       });
-      downloadBlob(new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" }), `${stem}.json`);
+      indir(new Blob([JSON.stringify(rows, null, 2)], { type: "application/json" }), `${stem}.json`);
     } else {
       const arr = JSON.parse(raw);
       if (!Array.isArray(arr) || !arr.length) throw new Error("JSON dizisi gerekli.");
       const keys = Object.keys(arr[0]);
       const csv = [keys.join(","), ...arr.map((r) => keys.map((k) => String(r[k] ?? "")).join(","))].join("\n");
-      downloadBlob(new Blob([csv], { type: "text/csv" }), `${stem}.csv`);
+      indir(new Blob([csv], { type: "text/csv" }), `${stem}.csv`);
     }
     setStatus("Veri dosyası dönüştürüldü.");
   };

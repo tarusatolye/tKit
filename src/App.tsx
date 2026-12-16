@@ -33,7 +33,7 @@ import type { WhisperModelId } from "./services/whisper";
 import { DEFAULT_CONFIG, type AppConfig } from "./types/app";
 import { checkForUpdate, downloadAndInstall, gunGectiMi, restart, sade, type UpdateState } from "./updater";
 
-const SURUM = "0.0.1";
+const SURUM = __SURUM__;
 const REPO_URL = "https://github.com/tarusatolye/tKit";
 const SOZLESME_URL = `${REPO_URL}/blob/main/KULLANIM-SOZLESMESI.md`;
 const UCUNCU_TARAF = [

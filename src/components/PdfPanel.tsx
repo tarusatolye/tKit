@@ -1,3 +1,4 @@
+import { indir } from "../utils/indir";
 import React, { useRef, useState } from "react";
 import { degrees, PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import { Eraser, FileImage, FileText, Merge, PenTool, RotateCw, Scissors, Stamp, Trash2, Upload } from "lucide-react";
@@ -41,13 +42,7 @@ function parseRanges(expr: string, maxPage: number): number[] {
 }
 
 function downloadBytes(bytes: Uint8Array, name: string) {
-  const blob = new Blob([new Uint8Array(bytes)], { type: "application/pdf" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  void indir(new Blob([new Uint8Array(bytes)], { type: "application/pdf" }), name);
 }
 
 interface Props {

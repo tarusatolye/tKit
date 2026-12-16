@@ -93,6 +93,69 @@ fn convert_with_ffmpeg(input_path: String, output_ext: String) -> Result<String,
     }
 }
 
+/// Üretilen dosyayı İndirilenler klasörüne yazar; aynı ad varsa (2), (3) eklenir.
+#[tauri::command]
+fn indirilenlere_kaydet(app: tauri::AppHandle, request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(veri) = request.body() else {
+        return Err("Dosya verisi alınamadı.".to_string());
+    };
+    let ham = request
+        .headers()
+        .get("x-dosya-adi")
+        .and_then(|v| v.to_str().ok())
+        .ok_or("Dosya adı yok.")?;
+    let klasor = app.path().download_dir().map_err(|e| e.to_string())?;
+    let yol = bos_yol(&klasor, &guvenli_ad(&yuzde_coz(ham)));
+    std::fs::write(&yol, veri).map_err(|e| e.to_string())?;
+    Ok(yol.to_string_lossy().to_string())
+}
+
+fn yuzde_coz(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' && i + 2 < b.len() {
+            if let Some(v) = std::str::from_utf8(&b[i + 1..i + 3]).ok().and_then(|h| u8::from_str_radix(h, 16).ok()) {
+                out.push(v);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Klasör ayırıcıları ve Windows'un kabul etmediği karakterler temizlenir.
+fn guvenli_ad(ad: &str) -> String {
+    let temiz: String = ad
+        .chars()
+        .map(|c| if c.is_control() || "\\/:*?\"<>|".contains(c) { '_' } else { c })
+        .collect();
+    let temiz = temiz.trim().trim_matches('.').to_string();
+    if temiz.is_empty() {
+        "dosya".to_string()
+    } else {
+        temiz
+    }
+}
+
+fn bos_yol(klasor: &std::path::Path, ad: &str) -> std::path::PathBuf {
+    let (govde, uzanti) = match ad.rsplit_once('.') {
+        Some((g, u)) => (g, format!(".{u}")),
+        None => (ad, String::new()),
+    };
+    let mut yol = klasor.join(ad);
+    let mut n = 2;
+    while yol.exists() {
+        yol = klasor.join(format!("{govde} ({n}){uzanti}"));
+        n += 1;
+    }
+    yol
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let initial = load_config();
@@ -113,7 +176,7 @@ pub fn run() {
 
     builder
         .manage(AppState(Mutex::new(initial)))
-        .invoke_handler(tauri::generate_handler![get_config, update_config, check_ffmpeg, convert_with_ffmpeg])
+        .invoke_handler(tauri::generate_handler![get_config, update_config, check_ffmpeg, convert_with_ffmpeg, indirilenlere_kaydet])
         .run(tauri::generate_context!())
         .expect("Atölye çalıştırılamadı");
 }
@@ -128,6 +191,12 @@ mod tests {
         assert_eq!(cfg.language, "tr");
         assert_eq!(cfg.whisper_model, "onnx-community/whisper-tiny");
         assert!(cfg.auto_check_updates);
+    }
+
+    #[test]
+    fn dosya_adi_cozulur_ve_temizlenir() {
+        assert_eq!(guvenli_ad(&yuzde_coz("g%C3%B6rsel%20..%2Fx.png")), "görsel .._x.png");
+        assert_eq!(guvenli_ad("..."), "dosya");
     }
 
     #[test]

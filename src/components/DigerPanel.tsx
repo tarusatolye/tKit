@@ -1,3 +1,4 @@
+import { indir } from "../utils/indir";
 import React, { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Calculator, Clock, Download, Play, QrCode, RotateCcw, Square } from "lucide-react";
@@ -62,10 +63,7 @@ export const DigerPanel: React.FC = () => {
   const ss = String(secondsLeft % 60).padStart(2, "0");
 
   const downloadData = (href: string, name: string) => {
-    const a = document.createElement("a");
-    a.href = href;
-    a.download = name;
-    a.click();
+    void fetch(href).then((r) => r.blob()).then((b) => indir(b, name));
   };
 
   const activeMeta = OTHER_TOOLS.find((m) => m.id === tool);

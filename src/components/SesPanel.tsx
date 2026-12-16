@@ -1,3 +1,4 @@
+import { indir } from "../utils/indir";
 import React, { useEffect, useRef, useState } from "react";
 import { AudioWaveform, Copy, Download, FileAudio, Layers, Mic, Music, Play, Scissors, Square, Trash2, Upload } from "lucide-react";
 import { audioBufferTo16kMono, transcribeAudio16k, type WhisperModelId } from "../services/whisper";
@@ -23,14 +24,6 @@ const WAVE_TYPES = [
   { value: "triangle", label: "Üçgen (Triangle)" },
 ];
 
-function triggerDownload(blob: Blob, name: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
-}
 
 interface Props {
   whisperModel: WhisperModelId;
@@ -167,7 +160,7 @@ export const SesPanel: React.FC<Props> = ({ whisperModel, voiceLang, initialFile
     if (!audioBuf) return;
     const s = (audioBuf.duration * Math.min(startPct, endPct)) / 100;
     const e = (audioBuf.duration * Math.max(startPct, endPct)) / 100;
-    triggerDownload(encodeWav(audioBuf, s, e, gainPct / 100, fadeIn ? 0.8 : 0, fadeOut ? 0.8 : 0), `${audioName}-atolye.wav`);
+    indir(encodeWav(audioBuf, s, e, gainPct / 100, fadeIn ? 0.8 : 0, fadeOut ? 0.8 : 0), `${audioName}-atolye.wav`);
     setStatus("WAV dosyası indirildi.");
   };
 
@@ -195,7 +188,7 @@ export const SesPanel: React.FC<Props> = ({ whisperModel, voiceLang, initialFile
       const bufs: AudioBuffer[] = [];
       for (const f of joinFiles) bufs.push(await ctx.decodeAudioData(await f.arrayBuffer()));
       const merged = concatAudioBuffers(ctx, bufs, gapSec);
-      triggerDownload(encodeWav(merged), "atolye-birlesik-ses.wav");
+      indir(encodeWav(merged), "atolye-birlesik-ses.wav");
       setStatus(`${joinFiles.length} ses birleştirildi (${merged.duration.toFixed(1)} sn).`);
     } catch (e) {
       setStatus(`Birleştirme hatası: ${e instanceof Error ? e.message : String(e)}`);
@@ -227,7 +220,7 @@ export const SesPanel: React.FC<Props> = ({ whisperModel, voiceLang, initialFile
         : waveType === "sawtooth" ? (ph * 2 - 1) * 0.35
         : (1 - 4 * Math.abs(ph - 0.5)) * 0.4;
     }
-    triggerDownload(encodeWav(buf), `atolye-ton-${freq}hz.wav`);
+    indir(encodeWav(buf), `atolye-ton-${freq}hz.wav`);
   };
 
   const startMic = async () => {
@@ -363,7 +356,7 @@ export const SesPanel: React.FC<Props> = ({ whisperModel, voiceLang, initialFile
               ) : (
                 <Dugme gorunum="tehlike" simge={Square} onClick={() => mediaRecRef.current?.stop()}>Kaydı Durdur</Dugme>
               )}
-              {recBlob && <Dugme gorunum="birincil" simge={Download} onClick={() => triggerDownload(recBlob, "atolye-ses.webm")}>İndir (.webm)</Dugme>}
+              {recBlob && <Dugme gorunum="birincil" simge={Download} onClick={() => indir(recBlob, "atolye-ses.webm")}>İndir (.webm)</Dugme>}
             </div>
             {recUrl && <audio src={recUrl} controls />}
           </div>

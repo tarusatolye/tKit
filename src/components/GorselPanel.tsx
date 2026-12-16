@@ -1,3 +1,4 @@
+import { indir } from "../utils/indir";
 import React, { useEffect, useRef, useState } from "react";
 import {
   AppWindow,
@@ -354,14 +355,6 @@ export const GorselPanel: React.FC<Props> = ({ initialFile }) => {
 
   const ext = cornerRadius > 0 || tool === "signature" || format === "image/png" ? "png" : format === "image/jpeg" ? "jpg" : "webp";
 
-  const downloadBlob = (blob: Blob, name: string) => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
 
   const splitGrid = async (grid: number) => {
     const c = lastCanvasRef.current;
@@ -378,7 +371,7 @@ export const GorselPanel: React.FC<Props> = ({ initialFile }) => {
         const blob = await new Promise<Blob | null>((res) => tile.toBlob(res, "image/png"));
         if (blob) {
           count++;
-          downloadBlob(blob, `${fileName}-${r + 1}x${col + 1}.png`);
+          indir(blob, `${fileName}-${r + 1}x${col + 1}.png`);
         }
       }
     }
@@ -389,7 +382,7 @@ export const GorselPanel: React.FC<Props> = ({ initialFile }) => {
     const c = lastCanvasRef.current;
     if (!c) return;
     const ico = await buildIcoFromCanvas(c);
-    downloadBlob(ico, `${fileName}.ico`);
+    indir(ico, `${fileName}.ico`);
     setStatus("Çoklu boyutlu (16/32/48/256) .ico dosyası indirildi.");
   };
 
@@ -401,7 +394,7 @@ export const GorselPanel: React.FC<Props> = ({ initialFile }) => {
     t.height = sz;
     t.getContext("2d")?.drawImage(c, 0, 0, sz, sz);
     const blob = await new Promise<Blob | null>((res) => t.toBlob(res, "image/png"));
-    if (blob) downloadBlob(blob, `${fileName}-${sz}x${sz}.png`);
+    if (blob) indir(blob, `${fileName}-${sz}x${sz}.png`);
   };
 
   const copyImage = async () => {
@@ -456,7 +449,7 @@ export const GorselPanel: React.FC<Props> = ({ initialFile }) => {
               <Dugme gorunum="ikincil" simge={Copy} onClick={() => void copyImage()}>
                 Panoya Kopyala
               </Dugme>
-              <Dugme gorunum="birincil" simge={Download} onClick={() => outUrl && downloadBlob(outBlob, `${fileName}-atolye.${ext}`)}>
+              <Dugme gorunum="birincil" simge={Download} onClick={() => outUrl && indir(outBlob, `${fileName}-atolye.${ext}`)}>
                 İndir (.{ext})
               </Dugme>
             </div>
@@ -688,7 +681,7 @@ export const GorselPanel: React.FC<Props> = ({ initialFile }) => {
               {outBlob && (
                 <span>
                   Yeni: <strong>{fmtBytes(outBlob.size)}</strong>{" "}
-                  ({origSize ? `${Math.round((1 - outBlob.size / origSize) * 100)}% tasarruf` : ""})
+                  {origSize ? `(%${Math.abs(Math.round((1 - outBlob.size / origSize) * 100))} ${outBlob.size <= origSize ? "küçüldü" : "büyüdü"})` : ""}
                 </span>
               )}
               {status && <span>{status}</span>}
